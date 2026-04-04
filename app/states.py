@@ -6,6 +6,8 @@ class ProductStates(IntEnum):
     DESCRIPTION = 2
     PRICE = 3
     CONFIRM = 4
+    PRODUCT_ID = 5
+    NEW_PRICE = 6
 
 
 class ClassStates(IntEnum):
@@ -21,3 +23,16 @@ class AssignStates(IntEnum):
 class RemoveStates(IntEnum):
     TELEGRAM_ID = 30
     CLASS_NAME = 31
+
+
+class OrderStates(IntEnum):
+    DAY = 40
+    PRODUCT = 41
+    QUANTITY = 42
+    ADD_MORE = 43
+    DELETE_ITEM_ID = 44
+
+
+class ReviewStates(IntEnum):
+    RATING = 50
+    COMMENT = 51

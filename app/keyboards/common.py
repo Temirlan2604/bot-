@@ -6,7 +6,7 @@ def main_menu_by_role(role: str) -> ReplyKeyboardMarkup:
         keyboard = [
             ["Товары", "Классы"],
             ["Пользователи", "Настройки"],
-            ["Мой заказ", "Отзывы"],
+            ["Отзывы", "Скачать Excel"],
         ]
     elif role == "starosta":
         keyboard = [
@@ -29,6 +29,8 @@ def main_menu_by_role(role: str) -> ReplyKeyboardMarkup:
 def admin_products_menu() -> ReplyKeyboardMarkup:
     keyboard = [
         ["Добавить товар", "Список товаров"],
+        ["Изменить цену", "Скрыть товар"],
+        ["Показать товар", "Удалить товар"],
         ["Назад в меню"],
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
@@ -52,9 +54,58 @@ def admin_users_menu() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
 
 
+def admin_settings_menu() -> ReplyKeyboardMarkup:
+    keyboard = [
+        ["Открыть неделю заказов", "Закрыть неделю заказов"],
+        ["Статус недели"],
+        ["Назад в меню"],
+    ]
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+
+
 def action_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
+        [["Отмена", "Главное меню"]],
+        resize_keyboard=True
+    )
+
+
+def days_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
         [
+            ["Понедельник", "Вторник"],
+            ["Среда", "Четверг"],
+            ["Пятница"],
+            ["Отмена", "Главное меню"],
+        ],
+        resize_keyboard=True
+    )
+
+
+def yes_no_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        [
+            ["Да", "Нет"],
+            ["Отмена", "Главное меню"],
+        ],
+        resize_keyboard=True
+    )
+
+
+def edit_order_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        [
+            ["Удалить позицию", "Очистить заказ"],
+            ["Главное меню"],
+        ],
+        resize_keyboard=True
+    )
+
+
+def rating_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        [
+            ["1", "2", "3", "4", "5"],
             ["Отмена", "Главное меню"],
         ],
         resize_keyboard=True
