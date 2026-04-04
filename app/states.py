@@ -31,8 +31,14 @@ class OrderStates(IntEnum):
     QUANTITY = 42
     ADD_MORE = 43
     DELETE_ITEM_ID = 44
+    CLEAR_CONFIRM = 45
 
 
 class ReviewStates(IntEnum):
     RATING = 50
     COMMENT = 51
+
+
+class ConfirmStates(IntEnum):
+    PRODUCT_DELETE_ID = 60
+    PRODUCT_DELETE_CONFIRM = 61

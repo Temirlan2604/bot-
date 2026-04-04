@@ -57,7 +57,7 @@ def admin_users_menu() -> ReplyKeyboardMarkup:
 def admin_settings_menu() -> ReplyKeyboardMarkup:
     keyboard = [
         ["Открыть неделю заказов", "Закрыть неделю заказов"],
-        ["Статус недели"],
+        ["Статус недели", "Тест автозакрытия"],
         ["Назад в меню"],
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)

@@ -1,5 +1,7 @@
 from pathlib import Path
 from sqlalchemy import create_engine, text
+from openpyxl import Workbook
+from openpyxl.styles import Font, Alignment
 from app.config import DATABASE_URL
 
 engine = create_engine(DATABASE_URL, echo=False, future=True)
@@ -468,12 +470,12 @@ def get_current_week_status() -> str:
     return f"Текущая неделя #{week_id}, статус: {status}"
 
 
-def get_open_week():
+def get_latest_week_id():
     with engine.begin() as connection:
         row = connection.execute(
-            text("SELECT id, status FROM order_weeks WHERE status = 'open' ORDER BY id DESC LIMIT 1")
+            text("SELECT id FROM order_weeks ORDER BY id DESC LIMIT 1")
         ).fetchone()
-    return row
+    return row[0] if row else None
 
 
 def get_or_create_order_for_starosta(telegram_id: int):
@@ -750,16 +752,13 @@ def add_review_by_telegram_id(telegram_id: int, rating: int, comment: str) -> tu
             {"telegram_id": telegram_id}
         ).fetchone()
 
-        open_or_last_week = connection.execute(
-            text("SELECT id FROM order_weeks ORDER BY id DESC LIMIT 1")
-        ).fetchone()
+        latest_week_id = get_latest_week_id()
 
-        if not user_row or not open_or_last_week:
+        if not user_row or not latest_week_id:
             return False, "Не удалось сохранить отзыв."
 
         class_id = class_row[0]
         user_id = user_row[0]
-        week_id = open_or_last_week[0]
 
         connection.execute(
             text("""
@@ -768,7 +767,7 @@ def add_review_by_telegram_id(telegram_id: int, rating: int, comment: str) -> tu
             """),
             {
                 "class_id": class_id,
-                "week_id": week_id,
+                "week_id": latest_week_id,
                 "rating": rating,
                 "comment": comment,
                 "created_by": user_id,
@@ -805,12 +804,14 @@ def get_all_reviews_text() -> str:
 
 
 def export_orders_to_excel() -> str | None:
-    from openpyxl import Workbook
+    latest_week_id = get_latest_week_id()
+    if not latest_week_id:
+        return None
 
     export_dir = Path("exports")
     export_dir.mkdir(exist_ok=True)
 
-    file_path = export_dir / "orders_export.xlsx"
+    file_path = export_dir / f"orders_week_{latest_week_id}.xlsx"
 
     wb = Workbook()
     ws1 = wb.active
@@ -825,8 +826,10 @@ def export_orders_to_excel() -> str | None:
                 JOIN orders o ON oi.order_id = o.id
                 JOIN classes c ON o.class_id = c.id
                 JOIN products p ON oi.product_id = p.id
+                WHERE o.week_id = :week_id
                 ORDER BY c.name, oi.day_of_week, p.name
-            """)
+            """),
+            {"week_id": latest_week_id}
         ).fetchall()
 
         for row in rows:
@@ -840,9 +843,12 @@ def export_orders_to_excel() -> str | None:
                 SELECT oi.day_of_week, p.name, SUM(oi.quantity), SUM(oi.line_total)
                 FROM order_items oi
                 JOIN products p ON oi.product_id = p.id
+                JOIN orders o ON oi.order_id = o.id
+                WHERE o.week_id = :week_id
                 GROUP BY oi.day_of_week, p.name
                 ORDER BY oi.day_of_week, p.name
-            """)
+            """),
+            {"week_id": latest_week_id}
         ).fetchall()
 
         for row in summary_rows:
@@ -857,12 +863,26 @@ def export_orders_to_excel() -> str | None:
                 FROM reviews r
                 JOIN classes c ON r.class_id = c.id
                 JOIN users u ON r.created_by = u.id
+                WHERE r.week_id = :week_id
                 ORDER BY r.id DESC
-            """)
+            """),
+            {"week_id": latest_week_id}
         ).fetchall()
 
         for row in review_rows:
             ws3.append(list(row))
+
+    for sheet in wb.worksheets:
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+            cell.alignment = Alignment(horizontal="center")
+        for column_cells in sheet.columns:
+            max_len = 0
+            col_letter = column_cells[0].column_letter
+            for cell in column_cells:
+                val = "" if cell.value is None else str(cell.value)
+                max_len = max(max_len, len(val))
+            sheet.column_dimensions[col_letter].width = min(max_len + 2, 40)
 
     wb.save(file_path)
     return str(file_path)

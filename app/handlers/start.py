@@ -51,7 +51,15 @@ from app.keyboards.common import (
     edit_order_keyboard,
     rating_keyboard,
 )
-from app.states import ProductStates, ClassStates, AssignStates, RemoveStates, OrderStates, ReviewStates
+from app.states import (
+    ProductStates,
+    ClassStates,
+    AssignStates,
+    RemoveStates,
+    OrderStates,
+    ReviewStates,
+    ConfirmStates,
+)
 
 
 DAY_MAP = {
@@ -95,7 +103,10 @@ async def go_to_main_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     user = update.effective_user
     role = get_user_role(user.id) if user else "guest"
     if update.message:
-        await update.message.reply_text("Возврат в главное меню.", reply_markup=main_menu_by_role(role))
+        await update.message.reply_text(
+            "Возврат в главное меню.",
+            reply_markup=main_menu_by_role(role),
+        )
     return ConversationHandler.END
 
 
@@ -104,7 +115,10 @@ async def cancel_action(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
     user = update.effective_user
     role = get_user_role(user.id) if user else "guest"
     if update.message:
-        await update.message.reply_text("Действие отменено.", reply_markup=main_menu_by_role(role))
+        await update.message.reply_text(
+            "Действие отменено.",
+            reply_markup=main_menu_by_role(role),
+        )
     return ConversationHandler.END
 
 
@@ -150,6 +164,11 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await update.message.reply_text(message)
         return
 
+    if update.message.text == "Тест автозакрытия" and role == "admin":
+        _, message = close_current_order_week()
+        await update.message.reply_text(f"Результат теста: {message}")
+        return
+
     if update.message.text == "Список товаров":
         products = get_all_products()
         if not products:
@@ -159,7 +178,10 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         lines = ["Список товаров:\n"]
         for product_id, name, description, price, is_active in products:
             status = "активен" if is_active else "скрыт"
-            lines.append(f"{product_id}. {name} — {price} тг [{status}]\nОписание: {description or '-'}\n")
+            lines.append(
+                f"{product_id}. {name} — {price} тг [{status}]\n"
+                f"Описание: {description or '-'}\n"
+            )
         await update.message.reply_text("\n".join(lines))
         return
 
@@ -172,7 +194,11 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         lines = ["Список классов:\n"]
         for _, class_name, shift, starosta_name, starosta_tg in classes:
             starosta_text = f"{starosta_name} ({starosta_tg})" if starosta_name else "не назначен"
-            lines.append(f"Класс: {class_name}\nСмена: {shift}\nСтароста: {starosta_text}\n")
+            lines.append(
+                f"Класс: {class_name}\n"
+                f"Смена: {shift}\n"
+                f"Староста: {starosta_text}\n"
+            )
         await update.message.reply_text("\n".join(lines))
         return
 
@@ -187,7 +213,11 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             username_text = f"@{username}" if username else "-"
             active_text = "активен" if is_active else "отключен"
             lines.append(
-                f"{full_name}\nID: {telegram_id}\nusername: {username_text}\nроль: {user_role}\nстатус: {active_text}\n"
+                f"{full_name}\n"
+                f"ID: {telegram_id}\n"
+                f"username: {username_text}\n"
+                f"роль: {user_role}\n"
+                f"статус: {active_text}\n"
             )
         await update.message.reply_text("\n".join(lines))
         return
@@ -239,7 +269,10 @@ async def add_product_description(update: Update, context: ContextTypes.DEFAULT_
 async def add_product_price(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_price = update.message.text.strip()
     if not raw_price.isdigit():
-        await update.message.reply_text("Цена должна быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Цена должна быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return ProductStates.PRICE
 
     add_product(
@@ -251,7 +284,10 @@ async def add_product_price(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     context.user_data.clear()
 
     role = get_user_role(update.effective_user.id)
-    await update.message.reply_text(f"Товар «{name}» добавлен.", reply_markup=main_menu_by_role(role))
+    await update.message.reply_text(
+        f"Товар «{name}» добавлен.",
+        reply_markup=main_menu_by_role(role),
+    )
     return ConversationHandler.END
 
 
@@ -266,7 +302,10 @@ async def change_price_start(update: Update, context: ContextTypes.DEFAULT_TYPE)
 async def change_price_product_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_id = update.message.text.strip()
     if not raw_id.isdigit():
-        await update.message.reply_text("ID товара должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "ID товара должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return ProductStates.PRODUCT_ID
 
     context.user_data["product_id"] = int(raw_id)
@@ -277,10 +316,13 @@ async def change_price_product_id(update: Update, context: ContextTypes.DEFAULT_
 async def change_price_new_price(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_price = update.message.text.strip()
     if not raw_price.isdigit():
-        await update.message.reply_text("Цена должна быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Цена должна быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return ProductStates.NEW_PRICE
 
-    success, message = update_product_price(context.user_data["product_id"], int(raw_price))
+    _, message = update_product_price(context.user_data["product_id"], int(raw_price))
     context.user_data.clear()
     role = get_user_role(update.effective_user.id)
     await update.message.reply_text(message, reply_markup=main_menu_by_role(role))
@@ -298,10 +340,13 @@ async def hide_product_start(update: Update, context: ContextTypes.DEFAULT_TYPE)
 async def hide_product_by_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_id = update.message.text.strip()
     if not raw_id.isdigit():
-        await update.message.reply_text("ID товара должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "ID товара должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return ProductStates.PRODUCT_ID
 
-    success, message = set_product_active(int(raw_id), 0)
+    _, message = set_product_active(int(raw_id), 0)
     role = get_user_role(update.effective_user.id)
     await update.message.reply_text(message, reply_markup=main_menu_by_role(role))
     return ConversationHandler.END
@@ -318,10 +363,13 @@ async def show_product_start(update: Update, context: ContextTypes.DEFAULT_TYPE)
 async def show_product_by_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_id = update.message.text.strip()
     if not raw_id.isdigit():
-        await update.message.reply_text("ID товара должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "ID товара должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return ProductStates.PRODUCT_ID
 
-    success, message = set_product_active(int(raw_id), 1)
+    _, message = set_product_active(int(raw_id), 1)
     role = get_user_role(update.effective_user.id)
     await update.message.reply_text(message, reply_markup=main_menu_by_role(role))
     return ConversationHandler.END
@@ -332,16 +380,46 @@ async def delete_product_start(update: Update, context: ContextTypes.DEFAULT_TYP
         "Введи ID товара, который нужно удалить:",
         reply_markup=action_keyboard(),
     )
-    return ProductStates.PRODUCT_ID
+    return ConfirmStates.PRODUCT_DELETE_ID
 
 
-async def delete_product_by_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+async def delete_product_get_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_id = update.message.text.strip()
     if not raw_id.isdigit():
-        await update.message.reply_text("ID товара должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
-        return ProductStates.PRODUCT_ID
+        await update.message.reply_text(
+            "ID товара должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
+        return ConfirmStates.PRODUCT_DELETE_ID
 
-    success, message = delete_product(int(raw_id))
+    context.user_data["delete_product_id"] = int(raw_id)
+    await update.message.reply_text(
+        "Ты точно хочешь удалить этот товар?\nНажми Да или Нет.",
+        reply_markup=yes_no_keyboard(),
+    )
+    return ConfirmStates.PRODUCT_DELETE_CONFIRM
+
+
+async def delete_product_confirm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    answer = update.message.text.strip()
+
+    if answer == "Нет":
+        context.user_data.clear()
+        role = get_user_role(update.effective_user.id)
+        await update.message.reply_text(
+            "Удаление отменено.",
+            reply_markup=main_menu_by_role(role),
+        )
+        return ConversationHandler.END
+
+    if answer != "Да":
+        await update.message.reply_text("Нажми Да или Нет.", reply_markup=yes_no_keyboard())
+        return ConfirmStates.PRODUCT_DELETE_CONFIRM
+
+    product_id = context.user_data.get("delete_product_id")
+    _, message = delete_product(product_id)
+    context.user_data.clear()
+
     role = get_user_role(update.effective_user.id)
     await update.message.reply_text(message, reply_markup=main_menu_by_role(role))
     return ConversationHandler.END
@@ -351,7 +429,10 @@ async def add_class_start(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if get_user_role(update.effective_user.id) != "admin":
         await update.message.reply_text("У тебя нет доступа к этой функции.")
         return ConversationHandler.END
-    await update.message.reply_text("Введите название класса, например 5А:", reply_markup=action_keyboard())
+    await update.message.reply_text(
+        "Введите название класса, например 5А:",
+        reply_markup=action_keyboard(),
+    )
     return ClassStates.NAME
 
 
@@ -364,7 +445,10 @@ async def add_class_name(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 async def add_class_shift(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     shift_raw = update.message.text.strip()
     if shift_raw not in {"1", "2"}:
-        await update.message.reply_text("Смена должна быть 1 или 2. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Смена должна быть 1 или 2. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return ClassStates.SHIFT
 
     created = add_class(context.user_data.get("class_name", ""), int(shift_raw))
@@ -373,10 +457,16 @@ async def add_class_shift(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     role = get_user_role(update.effective_user.id)
     if not created:
-        await update.message.reply_text(f"Класс {class_name} уже существует.", reply_markup=main_menu_by_role(role))
+        await update.message.reply_text(
+            f"Класс {class_name} уже существует.",
+            reply_markup=main_menu_by_role(role),
+        )
         return ConversationHandler.END
 
-    await update.message.reply_text(f"Класс {class_name} добавлен. Смена: {shift_raw}.", reply_markup=main_menu_by_role(role))
+    await update.message.reply_text(
+        f"Класс {class_name} добавлен. Смена: {shift_raw}.",
+        reply_markup=main_menu_by_role(role),
+    )
     return ConversationHandler.END
 
 
@@ -385,7 +475,8 @@ async def assign_starosta_start(update: Update, context: ContextTypes.DEFAULT_TY
         await update.message.reply_text("У тебя нет доступа к этой функции.")
         return ConversationHandler.END
     await update.message.reply_text(
-        "Введи Telegram ID пользователя, которого нужно назначить старостой.\nВажно: этот пользователь должен сначала нажать /start.",
+        "Введи Telegram ID пользователя, которого нужно назначить старостой.\n"
+        "Важно: этот пользователь должен сначала нажать /start.",
         reply_markup=action_keyboard(),
     )
     return AssignStates.TELEGRAM_ID
@@ -394,17 +485,23 @@ async def assign_starosta_start(update: Update, context: ContextTypes.DEFAULT_TY
 async def assign_starosta_telegram_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     tg_id_raw = update.message.text.strip()
     if not tg_id_raw.isdigit():
-        await update.message.reply_text("Telegram ID должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Telegram ID должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return AssignStates.TELEGRAM_ID
     context.user_data["assign_starosta_tg_id"] = int(tg_id_raw)
-    await update.message.reply_text("Теперь введи название класса, например 5А:", reply_markup=action_keyboard())
+    await update.message.reply_text(
+        "Теперь введи название класса, например 5А:",
+        reply_markup=action_keyboard(),
+    )
     return AssignStates.CLASS_NAME
 
 
 async def assign_starosta_class_name(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     _, message = assign_starosta_to_class(
         context.user_data.get("assign_starosta_tg_id"),
-        update.message.text.strip().upper()
+        update.message.text.strip().upper(),
     )
     context.user_data.clear()
     role = get_user_role(update.effective_user.id)
@@ -416,7 +513,10 @@ async def remove_starosta_start(update: Update, context: ContextTypes.DEFAULT_TY
     if get_user_role(update.effective_user.id) != "admin":
         await update.message.reply_text("У тебя нет доступа к этой функции.")
         return ConversationHandler.END
-    await update.message.reply_text("Введи название класса, с которого нужно снять старосту. Например: 5А", reply_markup=action_keyboard())
+    await update.message.reply_text(
+        "Введи название класса, с которого нужно снять старосту. Например: 5А",
+        reply_markup=action_keyboard(),
+    )
     return RemoveStates.CLASS_NAME
 
 
@@ -432,7 +532,8 @@ async def set_kitchen_start(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await update.message.reply_text("У тебя нет доступа к этой функции.")
         return ConversationHandler.END
     await update.message.reply_text(
-        "Введи Telegram ID пользователя, которого нужно сделать работником столовой.\nВажно: пользователь должен сначала нажать /start.",
+        "Введи Telegram ID пользователя, которого нужно сделать работником столовой.\n"
+        "Важно: пользователь должен сначала нажать /start.",
         reply_markup=action_keyboard(),
     )
     return AssignStates.TELEGRAM_ID
@@ -441,17 +542,26 @@ async def set_kitchen_start(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 async def set_kitchen_by_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     tg_id_raw = update.message.text.strip()
     if not tg_id_raw.isdigit():
-        await update.message.reply_text("Telegram ID должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Telegram ID должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return AssignStates.TELEGRAM_ID
 
     updated = set_user_role(int(tg_id_raw), "kitchen")
     role = get_user_role(update.effective_user.id)
 
     if not updated:
-        await update.message.reply_text("Пользователь не найден. Пусть сначала нажмет /start.", reply_markup=main_menu_by_role(role))
+        await update.message.reply_text(
+            "Пользователь не найден. Пусть сначала нажмет /start.",
+            reply_markup=main_menu_by_role(role),
+        )
         return ConversationHandler.END
 
-    await update.message.reply_text("Пользователь назначен работником столовой.", reply_markup=main_menu_by_role(role))
+    await update.message.reply_text(
+        "Пользователь назначен работником столовой.",
+        reply_markup=main_menu_by_role(role),
+    )
     return ConversationHandler.END
 
 
@@ -459,14 +569,20 @@ async def remove_kitchen_start(update: Update, context: ContextTypes.DEFAULT_TYP
     if get_user_role(update.effective_user.id) != "admin":
         await update.message.reply_text("У тебя нет доступа к этой функции.")
         return ConversationHandler.END
-    await update.message.reply_text("Введи Telegram ID пользователя, у которого нужно убрать роль работника столовой.", reply_markup=action_keyboard())
+    await update.message.reply_text(
+        "Введи Telegram ID пользователя, у которого нужно убрать роль работника столовой.",
+        reply_markup=action_keyboard(),
+    )
     return RemoveStates.TELEGRAM_ID
 
 
 async def remove_kitchen_by_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     tg_id_raw = update.message.text.strip()
     if not tg_id_raw.isdigit():
-        await update.message.reply_text("Telegram ID должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Telegram ID должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return RemoveStates.TELEGRAM_ID
 
     _, message = remove_kitchen_role(int(tg_id_raw))
@@ -501,7 +617,10 @@ async def order_day(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     products = get_active_products()
 
     if not products:
-        await update.message.reply_text("Сейчас нет активных товаров.", reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)))
+        await update.message.reply_text(
+            "Сейчас нет активных товаров.",
+            reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)),
+        )
         return ConversationHandler.END
 
     lines = ["Введите ID товара из списка:\n"]
@@ -515,28 +634,43 @@ async def order_day(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 async def order_product(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_product_id = update.message.text.strip()
     if not raw_product_id.isdigit():
-        await update.message.reply_text("ID товара должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "ID товара должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return OrderStates.PRODUCT
 
     product = get_product_by_id(int(raw_product_id))
     if not product or not product[4]:
-        await update.message.reply_text("Товар не найден или недоступен. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Товар не найден или недоступен. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return OrderStates.PRODUCT
 
     context.user_data["product_id"] = int(raw_product_id)
-    await update.message.reply_text(f"Введите количество для товара «{product[1]}»:", reply_markup=action_keyboard())
+    await update.message.reply_text(
+        f"Введите количество для товара «{product[1]}»:",
+        reply_markup=action_keyboard(),
+    )
     return OrderStates.QUANTITY
 
 
 async def order_quantity(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_quantity = update.message.text.strip()
     if not raw_quantity.isdigit():
-        await update.message.reply_text("Количество должно быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Количество должно быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return OrderStates.QUANTITY
 
     quantity = int(raw_quantity)
     if quantity <= 0:
-        await update.message.reply_text("Количество должно быть больше 0.", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "Количество должно быть больше 0.",
+            reply_markup=action_keyboard(),
+        )
         return OrderStates.QUANTITY
 
     success, message = add_order_item(
@@ -547,10 +681,16 @@ async def order_quantity(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     )
 
     if not success:
-        await update.message.reply_text(message, reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)))
+        await update.message.reply_text(
+            message,
+            reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)),
+        )
         return ConversationHandler.END
 
-    await update.message.reply_text(f"{message}\nДобавить еще позицию?", reply_markup=yes_no_keyboard())
+    await update.message.reply_text(
+        f"{message}\nДобавить еще позицию?",
+        reply_markup=yes_no_keyboard(),
+    )
     return OrderStates.ADD_MORE
 
 
@@ -562,7 +702,10 @@ async def order_add_more(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     if answer == "Нет":
         summary = get_order_summary_by_telegram_id(update.effective_user.id)
-        await update.message.reply_text(summary, reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)))
+        await update.message.reply_text(
+            summary,
+            reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)),
+        )
         context.user_data.clear()
         return ConversationHandler.END
 
@@ -588,10 +731,16 @@ async def delete_item_start(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 async def delete_item_by_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     raw_item_id = update.message.text.strip()
     if not raw_item_id.isdigit():
-        await update.message.reply_text("ID позиции должен быть числом. Попробуй еще раз:", reply_markup=action_keyboard())
+        await update.message.reply_text(
+            "ID позиции должен быть числом. Попробуй еще раз:",
+            reply_markup=action_keyboard(),
+        )
         return OrderStates.DELETE_ITEM_ID
 
-    _, message = delete_order_item_by_item_id_and_telegram_id(int(raw_item_id), update.effective_user.id)
+    _, message = delete_order_item_by_item_id_and_telegram_id(
+        int(raw_item_id),
+        update.effective_user.id,
+    )
     await update.message.reply_text(
         f"{message}\n\n{get_order_summary_by_telegram_id(update.effective_user.id)}",
         reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)),
@@ -599,12 +748,34 @@ async def delete_item_by_id(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     return ConversationHandler.END
 
 
-async def clear_order_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+async def clear_order_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    await update.message.reply_text(
+        "Ты точно хочешь очистить весь заказ?\nНажми Да или Нет.",
+        reply_markup=yes_no_keyboard(),
+    )
+    return OrderStates.CLEAR_CONFIRM
+
+
+async def clear_order_confirm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    answer = update.message.text.strip()
+
+    if answer == "Нет":
+        await update.message.reply_text(
+            "Очистка отменена.",
+            reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)),
+        )
+        return ConversationHandler.END
+
+    if answer != "Да":
+        await update.message.reply_text("Нажми Да или Нет.", reply_markup=yes_no_keyboard())
+        return OrderStates.CLEAR_CONFIRM
+
     _, message = clear_order_by_telegram_id(update.effective_user.id)
     await update.message.reply_text(
         message,
         reply_markup=main_menu_by_role(get_user_role(update.effective_user.id)),
     )
+    return ConversationHandler.END
 
 
 async def review_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -692,7 +863,8 @@ def get_handlers():
     delete_product_conversation = ConversationHandler(
         entry_points=[MessageHandler(filters.Regex("^Удалить товар$"), delete_product_start)],
         states={
-            ProductStates.PRODUCT_ID: [MessageHandler(text_without_cancel, delete_product_by_id)],
+            ConfirmStates.PRODUCT_DELETE_ID: [MessageHandler(text_without_cancel, delete_product_get_id)],
+            ConfirmStates.PRODUCT_DELETE_CONFIRM: [MessageHandler(text_without_cancel, delete_product_confirm)],
         },
         fallbacks=common_fallbacks,
     )
@@ -758,6 +930,14 @@ def get_handlers():
         fallbacks=common_fallbacks,
     )
 
+    clear_order_conversation = ConversationHandler(
+        entry_points=[MessageHandler(filters.Regex("^Очистить заказ$"), clear_order_handler)],
+        states={
+            OrderStates.CLEAR_CONFIRM: [MessageHandler(text_without_cancel, clear_order_confirm)],
+        },
+        fallbacks=common_fallbacks,
+    )
+
     review_conversation = ConversationHandler(
         entry_points=[MessageHandler(filters.Regex("^Оставить отзыв$"), review_start)],
         states={
@@ -782,8 +962,8 @@ def get_handlers():
         remove_kitchen_conversation,
         order_conversation,
         delete_item_conversation,
+        clear_order_conversation,
         review_conversation,
         MessageHandler(filters.Regex("^Изменить заказ$"), edit_order_start),
-        MessageHandler(filters.Regex("^Очистить заказ$"), clear_order_handler),
         MessageHandler(filters.TEXT & ~filters.COMMAND, main_menu_handler),
     ]
