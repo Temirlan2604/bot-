@@ -23,10 +23,7 @@ def main_menu_by_role(role: str) -> ReplyKeyboardMarkup:
             ["Главное меню"],
         ]
 
-    return ReplyKeyboardMarkup(
-        keyboard,
-        resize_keyboard=True
-    )
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
 
 
 def admin_products_menu() -> ReplyKeyboardMarkup:
@@ -37,5 +34,28 @@ def admin_products_menu() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
 
 
-def back_keyboard() -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup([["Отмена"]], resize_keyboard=True)
+def admin_classes_menu() -> ReplyKeyboardMarkup:
+    keyboard = [
+        ["Добавить класс", "Список классов"],
+        ["Назначить старосту", "Снять старосту"],
+        ["Назад в меню"],
+    ]
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+
+
+def admin_users_menu() -> ReplyKeyboardMarkup:
+    keyboard = [
+        ["Список пользователей"],
+        ["Сделать работником столовой", "Убрать работника столовой"],
+        ["Назад в меню"],
+    ]
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+
+
+def action_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        [
+            ["Отмена", "Главное меню"],
+        ],
+        resize_keyboard=True
+    )
